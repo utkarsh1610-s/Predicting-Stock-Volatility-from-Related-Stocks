@@ -502,3 +502,9 @@ refit) into `figures/`, at 1920 x 1080 for slides and video. In story order:
 
 - `scripts/`: the data pipeline, features, graphs, models (HAR, trees, GNNHAR) and analyses
 - `tests/`: unit tests (`pytest`)
+- `results/`: every result table as CSV; files ending `_with_test` include the 2022-2025 test years
+- `figures/`: the figures listed above, redrawn by `scripts/figures.py`
+- `docs/`: report notes and the sample-records table
+- `DECISIONS.md`: every modelling choice that could have gone another way, who set it, and whether it was checked
+- `Project_Proposal_Market_Contagion.md`: the submitted project proposal
+- `data/`: local data snapshot, not in git (see "Getting the data")
