@@ -4,7 +4,7 @@ CS 6220 project. See `Project_Proposal_Market_Contagion.md` for the research des
 
 ## Setup
 
-Requires Python 3.13. From the project root:
+Requires Python 3.13 or newer (tested on 3.13 and 3.14). From the project root:
 
 ```bash
 python3.13 -m venv .venv
@@ -13,10 +13,10 @@ pip install -r requirements.txt
 ```
 
 LightGBM (`scripts/trees.py`) needs the OpenMP runtime. On macOS either `brew install libomp`, or,
-without Homebrew, borrow the copy that ships with PyTorch for the session:
+without Homebrew, borrow the copy that ships with PyTorch for the session (run with the venv active; works for any Python version):
 
 ```bash
-export DYLD_FALLBACK_LIBRARY_PATH=$PWD/.venv/lib/python3.13/site-packages/torch/lib
+export DYLD_FALLBACK_LIBRARY_PATH="$(python -c 'import os, torch; print(os.path.join(os.path.dirname(torch.__file__), "lib"))')"
 ```
 
 ## Getting the data (use the shared snapshot, don't re-download)
