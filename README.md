@@ -497,6 +497,12 @@ refit) into `figures/`, at 1920 x 1080 for slides and video. In story order:
   and 2023 (payments companies to Financials) mean early-sample sector labels look slightly ahead.
 - **Successor histories.** Some tickers carry a predecessor's prices (e.g. TKO before
   Sept 2023 is WWE). These are kept.
+- **Daily, range-based volatility.** The target is Garman-Klass volatility from daily open, high,
+  low and close prices. It is noisier than the intraday realized volatility used by Zhang et al.,
+  which may hide part of any neighbor effect.
+- **Clustering differs from the proposal.** The proposal planned to cluster GNNHAR's learned
+  stock embeddings, but the model has no per-stock embedding (its hidden values are recomputed
+  each day from that day's inputs), so we clustered market-removed co-movement instead.
 
 ## Layout
 
