@@ -4,9 +4,13 @@ Choices that could reasonably have gone another way. For each: who set it, what 
 and whether we have checked that it matters. Add a row whenever a new one is made.
 
 **Set by**: `proposal` = in the project proposal; `team` = pre-existing pipeline code (steps 1-2);
-`claude` = chosen while building steps 3-6, open to challenge;
+`build` = chosen while building steps 3-6, open to challenge;
 `utkarsh` = chosen while building GNNHAR (step 7) and the stock clustering, open to challenge.
 **Checked?**: `yes` = sensitivity tested; `partly`; `no` = never tested, so we do not know if it matters.
+
+**AI assistance:** Claude was used as a coding assistant to help write parts of the code for steps 3-6
+(features, graphs, baselines, trees) and some of the analysis and figure scripts. The research questions,
+the choices in this log and the reading of the results are the team's.
 
 ## Data and cleaning (steps 1-2)
 
@@ -25,13 +29,13 @@ and whether we have checked that it matters. Add a row whenever a new one is mad
 | # | Decision | Set by | Alternatives | Checked? |
 |---|---|---|---|---|
 | 8 | Volatility measure is **Garman-Klass** | proposal | Realized vol from intraday data (not free), Parkinson, close-to-close | no |
-| 9 | Model the **log** of volatility | claude | Model volatility or variance directly | no (standard in the HAR literature, but not tested here) |
-| 10 | **Winsorize** daily log-vol at the 0.1% / 99.9% quantiles, bounds from training years only; **the target is the clipped value** | claude (README suggested winsorizing; the quantiles are mine) | Other quantiles, no clipping, clip only inputs | **partly** (sweep): the headline neighbor gain moves with clipping (sector: 1/99% -5.2%, default -7.0%, none -8.0%) but the ex-COVID gain is stable (-2.0% to -2.6%). Absolute losses are on different targets, so levels are not comparable |
+| 9 | Model the **log** of volatility | build | Model volatility or variance directly | no (standard in the HAR literature, but not tested here) |
+| 10 | **Winsorize** daily log-vol at the 0.1% / 99.9% quantiles, bounds from training years only; **the target is the clipped value** | build (README suggested winsorizing; the quantiles were chosen in the build) | Other quantiles, no clipping, clip only inputs | **partly** (sweep): the headline neighbor gain moves with clipping (sector: 1/99% -5.2%, default -7.0%, none -8.0%) but the ex-COVID gain is stable (-2.0% to -2.6%). Absolute losses are on different targets, so levels are not comparable |
 | 11 | HAR windows **1, 5, 22** days | proposal | Other windows | no |
 | 12 | Train 2010-19 / val 2020-21 / test 2022-25 | proposal | Rolling or expanding windows | n/a |
-| 13 | Rows are assigned to a split by the **date of the label**, not the inputs | claude | Assign by input date (leaks one day of validation into training) | yes (tested; the alternative is a planted-bug test) |
-| 14 | A missing trading day **drops** every row whose window or label touches it | claude | Fill the gap, or allow shorter windows | no (cost is 554 rows) |
-| 15 | Extra tree inputs: `ret`, `dlogvol` (log change in volume vs yesterday), same-day `vix` | proposal names them; exact definitions are claude | e.g. absolute return, volume vs 22-day average | no |
+| 13 | Rows are assigned to a split by the **date of the label**, not the inputs | build | Assign by input date (leaks one day of validation into training) | yes (tested; the alternative is a planted-bug test) |
+| 14 | A missing trading day **drops** every row whose window or label touches it | build | Fill the gap, or allow shorter windows | no (cost is 554 rows) |
+| 15 | Extra tree inputs: `ret`, `dlogvol` (log change in volume vs yesterday), same-day `vix` | proposal names them; exact definitions are build | e.g. absolute return, volume vs 22-day average | no |
 
 ## Graphs (step 4)
 
@@ -40,37 +44,37 @@ and whether we have checked that it matters. Add a row whenever a new one is mad
 | 16 | Correlation graph rebuilt **monthly** | proposal | Weekly, quarterly, daily | **yes**: weekly and quarterly change the gain by 0.1% or less |
 | 17 | Correlation window **60 trading days** | proposal | 30, 120, 250 days. Longer is more stable, shorter reacts faster; I have not seen evidence for either here | **yes**: windows of 30 to 250 days change the gain by 0.3% or less (30 days is 0.3% better, p=0.004, far under the 1% rule) |
 | 18 | **10 neighbors** per stock | proposal | 5, 20, or a correlation threshold | **yes**: more neighbors help steadily: K=5 gives -5.1%, 10 gives -6.1%, 20 gives -6.8%. K=20 is 0.8% better than the default (p=0.002), under the 1% rule margin. Not tested beyond 20 |
-| 19 | Correlation computed on **log returns** (close to close) | claude | Volatility series, absolute returns. NB: neighbors are chosen by return correlation but then used to predict volatility | no |
-| 20 | **Pairwise-complete** correlation, needing **at least 40 shared days** of the 60 | claude (Option A chosen with you); the 40 is mine | Require all 60 days (Option B); another minimum | **yes**: 30 and 50 change nothing (0.1% or less). Option B itself not tested |
+| 19 | Correlation computed on **log returns** (close to close) | build | Volatility series, absolute returns. NB: neighbors are chosen by return correlation but then used to predict volatility | no |
+| 20 | **Pairwise-complete** correlation, needing **at least 40 shared days** of the 60 | build (Option A chosen with the team); the 40 was chosen in the build | Require all 60 days (Option B); another minimum | **yes**: 30 and 50 change nothing (0.1% or less). Option B itself not tested |
 | 21 | Neighbor features are an **equal-weight mean** of neighbors' `har_*` | proposal says "averaged" | Weight by correlation, use the max, use a median | **yes** for correlation weighting: no change (0.0%). Others untested |
 | 22 | Sector graph links **all** same-sector stocks (20-80 peers, equal weight) | proposal | Sub-industry (tighter groups) | **yes**: sub-industry is much worse (-3.5% vs -7.0% for sector), consistent with more neighbors helping |
 | 23 | Sector labels are the **2026** labels throughout | proposal | Historical GICS | no. Known limitation |
-| 24 | Models only compare on rows where **both** neighbor feature sets exist (1% dropped) | claude | Let each model use all its rows | no |
+| 24 | Models only compare on rows where **both** neighbor feature sets exist (1% dropped) | build | Let each model use all its rows | no |
 
 ## Models and evaluation (steps 5-6)
 
 | # | Decision | Set by | Alternatives | Checked? |
 |---|---|---|---|---|
-| 25 | HAR is **one pooled regression across all stocks** | claude | One regression per stock (Corsi's original form) | **yes**: per-stock HAR is 2.6% worse in absolute QLIKE (0.2961 vs 0.2888). It makes the neighbor gain look bigger (-8.3%) only because the baseline is weaker, so pooled is the stricter baseline |
+| 25 | HAR is **one pooled regression across all stocks** | build | One regression per stock (Corsi's original form) | **yes**: per-stock HAR is 2.6% worse in absolute QLIKE (0.2961 vs 0.2888). It makes the neighbor gain look bigger (-8.3%) only because the baseline is weaker, so pooled is the stricter baseline |
 | 26 | QLIKE and MSE-on-log-vol as metrics | proposal | RMSE on volatility, MAE, etc. | n/a |
-| 27 | QLIKE forecast variance is rescaled by a **training-set smearing factor** (~1.37) | claude | No correction, or fit with a QLIKE loss | **yes, and it matters**: without it trees lead HAR by ~3% on QLIKE; with it they tie |
-| 28 | Diebold-Mariano on each day's **cross-sectional mean** loss, Newey-West variance with lag floor(T^(1/3)) | claude (DM test itself is proposal) | Panel DM with clustered errors; stock-level tests | no. Treats all stocks as equal and ignores that stocks move together within a day beyond the averaging |
-| 29 | Fit on **train only**; never refit on train+val for the test run | claude | Refit on train+val before scoring test | no |
+| 27 | QLIKE forecast variance is rescaled by a **training-set smearing factor** (~1.37) | build | No correction, or fit with a QLIKE loss | **yes, and it matters**: without it trees lead HAR by ~3% on QLIKE; with it they tie |
+| 28 | Diebold-Mariano on each day's **cross-sectional mean** loss, Newey-West variance with lag floor(T^(1/3)) | build (DM test itself is proposal) | Panel DM with clustered errors; stock-level tests | no. Treats all stocks as equal and ignores that stocks move together within a day beyond the averaging |
+| 29 | Fit on **train only**; never refit on train+val for the test run | build | Refit on train+val before scoring test | no |
 | 30 | **Test years untouched** until a final run with all models | proposal | n/a | n/a |
-| 31 | Trees: LightGBM, **L2 loss**, small 12-config grid, early stopping on val | claude | Tune QLIKE loss directly, bigger grid, XGBoost | partly (a wider grid gained 0.06%) |
-| 32 | Validation scores for trees are **tuned on validation** | claude | Nested tuning | n/a. Flagged in the README |
-| 45 | Sensitivity rule: a variant replaces a default only if it is >1% better on rows both score, DM p<0.05, and still >0.5% better without Feb-Apr 2020. Written before the sweep ran | claude | A different margin; correcting for the ~30 comparisons | n/a. No variant met it, so all defaults stay |
-| 47 | Placebo design: market feature = same-day mean `har_*` of all other stocks; random twins keep each stock's neighbor count (and, for the correlation graph, its monthly availability); 5 seeds; linear HAR only. Reading rule written beforehand | claude | Nonlinear placebo (trees / GNNHAR with a market input); volatility-weighted or sector-neutral market averages | n/a. See the finding below |
-| 48 | Tree placebo uses ONE fixed hyper-parameter setting (7 leaves, lr 0.03, 500 rows per leaf) for all models, 3 seeds for the random twins | claude | Tune each model separately (more optimism, tuning noise in the comparison) | partly: all earlier tuning runs chose this setting and a wider grid gained 0.06% |
-| 46 | When varying the window, `min_common` scales with it (2/3, as 40 of 60) | claude | A fixed minimum | no |
-| 49 | **Done (PR #10):** a QLIKE-trained HAR baseline (`har_q`, plus sector and correlation versions) alongside the OLS HAR | claude, from Zhang et al. (their HAR_Q beats OLS HAR by 1.9% QLIKE and 7.3% MSE at 1 day, so their headline gain over OLS HAR overstates the gain over a fair baseline) | Keep OLS HAR plus the smearing correction (#27) only | **yes**: `har_q` is only 0.8% better than OLS+smearing (QLIKE 0.2866 vs 0.2888, p=0.015); neighbor gains unchanged on top of it (-7.8% sector, -6.9% correlation). Smearing was a good approximation for linear models. Trees (L2 loss, smeared) are now 1.2% worse than `har_sector_q` and level with `har_corr_q`; a QLIKE objective for trees is untried |
-| 50 | **Built and run on validation (`scripts/gnnhar.py`):** GNNHAR with **one graph layer** only | claude, from Zhang et al. (2- and 3-hop add no clear value; 3 layers over-smooth; on S&P 100, 4-5 layers are worse) | 2-3 layers | n/a |
-| 51 | **Run on validation:** run GNNHAR on the real graph, a random twin graph and the market (all-stocks) graph | claude | Run the real graph only, as the paper does | yes, validation: real graphs no better than random twins or the market graph (GNNHAR finding below). Neither reference paper has this control |
-| 52 | **Planned:** consider the **Model Confidence Set** (as in Zhang et al.) for multi-model comparisons, in place of or alongside pairwise DM tests (#28, #40) | claude | Keep pairwise DM, correct for multiple comparisons | no (not built yet) |
+| 31 | Trees: LightGBM, **L2 loss**, small 12-config grid, early stopping on val | build | Tune QLIKE loss directly, bigger grid, XGBoost | partly (a wider grid gained 0.06%) |
+| 32 | Validation scores for trees are **tuned on validation** | build | Nested tuning | n/a. Flagged in the README |
+| 45 | Sensitivity rule: a variant replaces a default only if it is >1% better on rows both score, DM p<0.05, and still >0.5% better without Feb-Apr 2020. Written before the sweep ran | build | A different margin; correcting for the ~30 comparisons | n/a. No variant met it, so all defaults stay |
+| 47 | Placebo design: market feature = same-day mean `har_*` of all other stocks; random twins keep each stock's neighbor count (and, for the correlation graph, its monthly availability); 5 seeds; linear HAR only. Reading rule written beforehand | build | Nonlinear placebo (trees / GNNHAR with a market input); volatility-weighted or sector-neutral market averages | n/a. See the finding below |
+| 48 | Tree placebo uses ONE fixed hyper-parameter setting (7 leaves, lr 0.03, 500 rows per leaf) for all models, 3 seeds for the random twins | build | Tune each model separately (more optimism, tuning noise in the comparison) | partly: all earlier tuning runs chose this setting and a wider grid gained 0.06% |
+| 46 | When varying the window, `min_common` scales with it (2/3, as 40 of 60) | build | A fixed minimum | no |
+| 49 | **Done (PR #10):** a QLIKE-trained HAR baseline (`har_q`, plus sector and correlation versions) alongside the OLS HAR | build, from Zhang et al. (their HAR_Q beats OLS HAR by 1.9% QLIKE and 7.3% MSE at 1 day, so their headline gain over OLS HAR overstates the gain over a fair baseline) | Keep OLS HAR plus the smearing correction (#27) only | **yes**: `har_q` is only 0.8% better than OLS+smearing (QLIKE 0.2866 vs 0.2888, p=0.015); neighbor gains unchanged on top of it (-7.8% sector, -6.9% correlation). Smearing was a good approximation for linear models. Trees (L2 loss, smeared) are now 1.2% worse than `har_sector_q` and level with `har_corr_q`; a QLIKE objective for trees is untried |
+| 50 | **Built and run on validation (`scripts/gnnhar.py`):** GNNHAR with **one graph layer** only | build, from Zhang et al. (2- and 3-hop add no clear value; 3 layers over-smooth; on S&P 100, 4-5 layers are worse) | 2-3 layers | n/a |
+| 51 | **Run on validation:** run GNNHAR on the real graph, a random twin graph and the market (all-stocks) graph | build | Run the real graph only, as the paper does | yes, validation: real graphs no better than random twins or the market graph (GNNHAR finding below). Neither reference paper has this control |
+| 52 | **Planned:** consider the **Model Confidence Set** (as in Zhang et al.) for multi-model comparisons, in place of or alongside pairwise DM tests (#28, #40) | build | Keep pairwise DM, correct for multiple comparisons | no (not built yet) |
 | 53 | GNNHAR has no per-stock identity embedding: its hidden values are computed each day from that day's inputs. "Cluster the learned embeddings" (#43) therefore needs a definition. **Decided:** cluster stocks on the correlation of their **market-residual** daily log-vol over the training years (`scripts/stock_clusters.py`), the co-movement the graphs are meant to carry | utkarsh | Average each stock's hidden state over days; cluster averaged HAR features | no |
-| 54 | Per-sector check: each sector gets its own QLIKE-trained regression; flag a sector/graph only if market+graph beats market by >1% with DM p<0.002 (about 0.05/22 tests) and >0.5% without Feb-Apr 2020. Written before running | claude | Pooled fit only (what the placebo did); a looser p | n/a. See the finding below |
-| 55 | Own-history test: without own history, the stock's mean log-vol over the TRAINING years replaces it (a constant per stock); QLIKE-trained linear models; pooled verdict rule written beforehand; per-sector results are hypothesis-generating (44 tests, p<0.001 and >1%) | claude | A different stand-in for "no own history" (e.g. a short history window); nonlinear models | n/a. See the finding below |
-| 56 | Same-day clustering analysis is restricted to 2010-2021 by construction, uses the mean log-vol of other stocks as the market factor (own series excluded), and the sector "excess" is the peer mean minus the market factor | claude | Include the test years (they are reserved); a volatility-weighted market factor | no. Exploratory, no decision rule |
+| 54 | Per-sector check: each sector gets its own QLIKE-trained regression; flag a sector/graph only if market+graph beats market by >1% with DM p<0.002 (about 0.05/22 tests) and >0.5% without Feb-Apr 2020. Written before running | build | Pooled fit only (what the placebo did); a looser p | n/a. See the finding below |
+| 55 | Own-history test: without own history, the stock's mean log-vol over the TRAINING years replaces it (a constant per stock); QLIKE-trained linear models; pooled verdict rule written beforehand; per-sector results are hypothesis-generating (44 tests, p<0.001 and >1%) | build | A different stand-in for "no own history" (e.g. a short history window); nonlinear models | n/a. See the finding below |
+| 56 | Same-day clustering analysis is restricted to 2010-2021 by construction, uses the mean log-vol of other stocks as the market factor (own series excluded), and the sector "excess" is the peer mean minus the market factor | build | Include the test years (they are reserved); a volatility-weighted market factor | no. Exploratory, no decision rule |
 | 57 | GNNHAR aggregates neighbors by their **mean** (row-normalized adjacency), so a day's graph layer equals a hidden layer over [own `har_*`, neighbor-mean `har_*`] | utkarsh | The paper's symmetric normalization D^-1/2 A D^-1/2 (identical for the sector graph, whose sectors are cliques; close for the correlation graph, out-degree 10) | no |
 | 58 | GNNHAR adds an **`nn_own` control**: the same network with no graph input, to separate nonlinearity in a stock's own history from information that comes through the graph | utkarsh | Compare only with linear HAR, as the paper does | n/a. Not in either reference paper |
 | 59 | GNNHAR trains on **QLIKE** with inputs standardized on training years; HAR part starts at the QLIKE-trained linear fit; epochs chosen by early stopping on **2019** (fit on 2010-2018), then refit on all training years. Validation is never used to fit or tune | utkarsh | Early-stop on validation (as the trees tune on it); MSE loss plus smearing | no |
