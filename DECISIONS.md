@@ -8,6 +8,10 @@ and whether we have checked that it matters. Add a row whenever a new one is mad
 `utkarsh` = chosen while building GNNHAR (step 7) and the stock clustering, open to challenge.
 **Checked?**: `yes` = sensitivity tested; `partly`; `no` = never tested, so we do not know if it matters.
 
+**AI assistance:** Claude was used as a coding assistant to help write parts of the code for steps 3-6
+(features, graphs, baselines, trees) and some of the analysis and figure scripts. The research questions,
+the choices in this log and the reading of the results are the team's.
+
 ## Data and cleaning (steps 1-2)
 
 | # | Decision | Set by | Alternatives | Checked? |
