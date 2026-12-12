@@ -1,6 +1,26 @@
 # Market Contagion: Predicting Stock Volatility from Related Stocks
 
-CS 6220 project. See `Project_Proposal_Market_Contagion.md` for the research design.
+CS 6220 Data Mining project by Utkarsh Saraogi and Sidney Ma. See `Project_Proposal_Market_Contagion.md`
+for the research design and `DECISIONS.md` for every modelling choice.
+
+**Question.** Does knowing how volatile *related* stocks are (same sector, or most correlated) improve
+next-day volatility forecasts for S&P 500 stocks? We test linear HAR, gradient-boosted trees and a graph
+neural network (GNNHAR, after Zhang et al. 2025) on 499 stocks, 2010-2025, scoring the test years
+2022-2025 once.
+
+**Results.**
+
+- Adding related stocks lowers forecast loss (QLIKE) on the test years for every model: HAR -2.7% / -2.4%,
+  trees -1.5% / -1.1%, GNNHAR -2.9% / -2.5% (sector / correlation graph), all with p <= 0.002.
+- Two controls the published work lacks change what this means: a plain average of all other stocks does as
+  well or better, random graphs match the real ones, and beyond the market average the graphs add only
+  0.2-0.4%. The gain is mostly the market-wide volatility level, not contagion along specific links.
+- Links matter in narrower settings: a company's own shock moves its closest rival about five times more
+  on the same day than a typical sector peer, and an industry leader's shock still raises its rivals'
+  volatility the next day. For a brand-new stock with no history, its sector's usual level cuts loss by 5-8%.
+- Once the market is removed, stocks barely cluster by sector; only utilities, banks and energy form clear groups.
+
+![Main result](figures/fig03_main_result.png)
 
 ## Setup
 
