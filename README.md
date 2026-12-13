@@ -41,7 +41,9 @@ export DYLD_FALLBACK_LIBRARY_PATH="$(python -c 'import os, torch; print(os.path.
 
 ## Getting the data (use the shared snapshot, don't re-download)
 
-1. Get `finance_data_snapshot_2026-11-14.zip` from the team Drive and unzip it in the
+1. Download `finance_data_snapshot_2026-11-14.zip` (64 MB) from
+   [Northeastern OneDrive](https://northeastern-my.sharepoint.com/:u:/r/personal/saraogi_u_northeastern_edu/Documents/finance_data_snapshot_2026-11-14.zip?d=w5a29231cb96f4c4dbc56b37273065f1a&csf=1&web=1&e=vJ08YL)
+   (shared with the team and the instructor) and unzip it in the
    project root. It creates `data/` with the raw price CSVs, the constituent list, the
    run log and `MANIFEST.sha256`.
 2. `python scripts/verify_data.py` checks every file against the manifest (504 files).
